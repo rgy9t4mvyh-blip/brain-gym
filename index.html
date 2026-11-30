@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brain Gym: 3 Benefits of Learning a Language</title>
+<style>
+:root{--bg:#f4f1ea;--card:#fff;--tx:#1f2430;--mut:#6b7280;--ac:#2f6fed;--ok:#1e9e5a;--bad:#d64545;--bd:#e3ded2;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14171f;--card:#1e222d;--tx:#eef0f5;--mut:#9aa3b2;--ac:#6c9bff;--ok:#43c283;--bad:#ef6b6b;--bd:#2e3442}}
+:root[data-theme="dark"]{--bg:#14171f;--card:#1e222d;--tx:#eef0f5;--mut:#9aa3b2;--ac:#6c9bff;--ok:#43c283;--bad:#ef6b6b;--bd:#2e3442}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:1.5rem;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:20px;margin-bottom:14px}
+.bar{display:flex;justify-content:space-between;font-weight:600;margin-bottom:10px}
+.tm{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.tf{height:100%;width:100%;background:var(--ac)}
+.tf.low{background:var(--bad)}
+.st{min-height:110px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:1.25rem;font-weight:600;border:2px dashed var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+.zones{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.z{font:inherit;font-weight:600;color:inherit;background:transparent;border:2px solid var(--bd);border-radius:12px;padding:14px 8px;cursor:pointer}
+.z:hover:not(:disabled){border-color:var(--ac)}
+.z.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.z.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,transparent)}
+.fb{margin:12px 0 0;color:var(--mut);min-height:2.6em;font-size:.92rem}
+.btn{font:inherit;font-weight:600;background:var(--ac);color:#fff;border:0;border-radius:12px;padding:12px 20px;cursor:pointer}
+.big{font-size:3rem;margin:0}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🧠 Brain Gym</h1>
+  <p class="sub">Игра по видео British Council «Three surprising benefits of learning a new language» (Alex Rawlings)</p>
+
+  <div id="start" class="card">
+    <p class="big">⏱️</p>
+    <p>На экране появляется утверждение. Успей отнести его в нужную категорию, пока не кончилось время: <b>💼 Employment</b>, <b>🧘 Mental health</b> или <b>🧠 Brain power</b>. Если утверждения нет в видео, жми <b>🚫 Нет в видео</b>. У тебя 3 жизни ❤️, а с каждым утверждением времени всё меньше.</p>
+    <button class="btn" id="go">Начать тренировку</button>
+  </div>
+
+  <div id="game" class="card hide">
+    <div class="bar"><span id="lv"></span><span id="sc"></span></div>
+    <div class="tm"><div class="tf" id="tf"></div></div>
+    <div class="st" id="st"></div>
+    <div class="zones" id="zones"></div>
+    <div class="fb" id="fb"></div>
+  </div>
+
+  <div id="end" class="card hide">
+    <p class="big" id="em"></p>
+    <h2 id="title" style="margin:0 0 8px"></h2>
+    <p id="res"></p>
+    <button class="btn" id="again">Тренироваться ещё</button>
+  </div>
+</div>
+
+<script>
+var Z=[
+{id:"E",n:"💼 Employment"},
+{id:"M",n:"🧘 Mental health"},
+{id:"B",n:"🧠 Brain power"},
+{id:"N",n:"🚫 Нет в видео"}
+];
+var ZN={E:"Employment chances",M:"Mental health",B:"Brain power",N:"такого в видео нет"};
+var S=[
+{t:"Companies value language and intercultural skills very highly",z:"E"},
+{t:"Gives an unparalleled insight into other people and cultures",z:"E"},
+{t:"Could be a huge advantage for your career",z:"E"},
+{t:"Helps you deal with stress and other mental health issues",z:"M"},
+{t:"Delays the onset of dementia by 4.5 years on average",z:"M"},
+{t:"The NHS recommends it to actively fight depression",z:"M"},
+{t:"Broadens your mind",z:"B"},
+{t:"Makes you a better lateral thinker",z:"B"},
+{t:"Learners are good at word puzzles and also at maths and arithmetic",z:"B"},
+{t:"Makes you taller",z:"N"},
+{t:"Gives you a free plane ticket abroad",z:"N"},
+{t:"Means you never need to study again",z:"N"}
+];
+var Q,i,lives,score,combo,ok,limit,t0,timer,locked;
+function $(x){return document.getElementById(x)}
+function show(x){["start","game","end"].forEach(function(k){$(k).classList.toggle("hide",k!==x)})}
+function sh(a){a=a.slice();for(var k=a.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1)),t=a[k];a[k]=a[j];a[j]=t}return a}
+function hud(){$("lv").textContent="❤️".repeat(lives)+"🖤".repeat(3-lives)+"  ·  "+(i+1)+"/"+Q.length;$("sc").textContent="Очки: "+score+(combo>1?" 🔥×"+combo:"")}
+function start(){Q=sh(S);i=0;lives=3;score=0;combo=0;ok=0;show("game");render()}
+function render(){
+  locked=false;hud();$("fb").textContent="";
+  $("st").textContent=Q[i].t;
+  limit=Math.max(4,8-i*0.35);t0=Date.now();
+  var box=$("zones");box.innerHTML="";
+  Z.forEach(function(z){var b=document.createElement("button");b.className="z";b.dataset.z=z.id;b.textContent=z.n;b.onclick=function(){pick(z.id)};box.appendChild(b)});
+  clearInterval(timer);
+  timer=setInterval(function(){
+    var left=Math.max(0,1-(Date.now()-t0)/1000/limit);
+    $("tf").style.width=(left*100)+"%";$("tf").className="tf"+(left<.3?" low":"");
+    if(left<=0){clearInterval(timer);pick(null)}
+  },50);
+}
+function pick(id){
+  if(locked)return;locked=true;clearInterval(timer);
+  var s=Q[i],all=$("zones").children,k;
+  for(k=0;k<all.length;k++){all[k].disabled=true;if(all[k].dataset.z===s.z)all[k].classList.add("ok");else if(all[k].dataset.z===id)all[k].classList.add("bad")}
+  if(id===s.z){ok++;combo++;score+=10+Math.min(10,(combo-1)*2);$("fb").textContent="✅ Верно: "+ZN[s.z]+"."}
+  else{lives--;combo=0;$("fb").textContent=(id===null?"⌛ Время вышло. ":"❌ Не то. ")+"Правильный ответ: "+ZN[s.z]+"."}
+  hud();
+  setTimeout(function(){if(lives<=0||i===Q.length-1)finish();else{i++;render()}},1400);
+}
+function finish(){
+  show("end");var win=lives>0;
+  $("em").textContent=win?(ok===Q.length?"🏆":"🎓"):"📚";
+  $("title").textContent=win?(ok===Q.length?"Идеальная тренировка!":"Тренировка пройдена"):"Жизни закончились";
+  $("res").textContent="Верных ответов: "+ok+" из "+Q.length+". Очки: "+score+". Три пользы по видео: карьера (Employment), психическое здоровье (Mental health) и работа мозга (Brain power).";
+}
+$("go").onclick=start;$("again").onclick=start;
+</script>
+</body>
+</html>
